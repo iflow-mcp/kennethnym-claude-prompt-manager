@@ -52,6 +52,69 @@ const server = new Server(
 	},
 );
 
+server.setRequestHandler(ListToolsRequestSchema, async () => {
+	return {
+		tools: [
+			{
+				name: "list_prompts",
+				description: "List all saved prompts",
+				inputSchema: {
+					type: "object",
+					properties: {},
+				},
+			},
+			{
+				name: "get_prompt",
+				description: "Get a specific prompt by name",
+				inputSchema: {
+					type: "object",
+					properties: {
+						name: {
+							type: "string",
+							description: "The name of the prompt to get",
+						},
+					},
+					required: ["name"],
+				},
+			},
+		],
+	};
+});
+
+server.setRequestHandler(CallToolRequestSchema, async (request) => {
+	const { name, arguments: args } = request.params;
+
+	switch (name) {
+		case "list_prompts":
+			return {
+				content: [
+					{
+						type: "text",
+						text: JSON.stringify(Object.values(prompts), null, 2),
+					},
+				],
+			};
+		case "get_prompt":
+			if (!args) {
+				throw new Error("Arguments are required for get_prompt");
+			}
+			const prompt = prompts[args.name as string];
+			if (!prompt) {
+				throw new Error(`Prompt '${args.name}' not found`);
+			}
+			return {
+				content: [
+					{
+						type: "text",
+						text: JSON.stringify(prompt, null, 2),
+					},
+				],
+			};
+		default:
+			throw new Error(`Unknown tool: ${name}`);
+	}
+});
+
 server.setRequestHandler(ListPromptsRequestSchema, async () => {
 	return {
 		prompts: Object.entries(prompts).map(([name, prompt]) => ({
